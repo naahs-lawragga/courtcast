@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import vm from 'node:vm';import{readFileSync}from'node:fs';
+const box={};vm.runInNewContext(readFileSync('courtcast-pair-link.js','utf8'),{globalThis:box,URL,URLSearchParams});
+const{makePairUrl,readPairUrl}=box.CCPairLink,key='a'.repeat(32),receiver='reader_17',url=makePairUrl(receiver,key,'https://courtchast.vercel.app/');
+assert.equal(new URL(url).pathname,'/pair.html');assert.deepEqual({...readPairUrl(url)},{receiver,key});assert.equal(readPairUrl('https://courtchast.vercel.app/pair.html'),null);
+assert.equal(readPairUrl('https://courtchast.vercel.app/pair.html?receiver='+receiver+'&key=bad'),null);
+assert.throws(()=>makePairUrl('../invalid',key,'https://courtchast.vercel.app/'));
+assert.equal(new URL(makePairUrl(receiver,key,'https://example.com/courtcast/index.html')).pathname,'/courtcast/pair.html');
+const app=readFileSync('courtcast-app.js','utf8');assert.match(app,/CCPairLink\.makePairUrl\(viewer\.id,inviteKey,location\.href\)/);assert.match(app,/CCPairLink\.makePairUrl\(s\.peer\.id,s\.key,location\.href\)/);
+const page=readFileSync('pair.html','utf8');assert.match(page,/id="pairStart"/);assert.match(page,/courtcast-pair\.js/);
+console.log('QR link tests passed');

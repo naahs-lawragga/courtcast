@@ -20,6 +20,9 @@ jobs:
       - name: Check JavaScript and security configuration
         run: |
           node --check courtcast-app.js
+          node --check courtcast-pair-link.js
+          node --check courtcast-pair.js
+          node tests/pairing.test.mjs
           node --check courtcast-security.js
           node --check courtcast-rotation.js
           node tests/rotation.test.mjs
