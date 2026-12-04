@@ -28,6 +28,7 @@ jobs:
           node tests/rotation.test.mjs
           node tests/security.test.mjs
           node tests/source-scan.mjs
+          node tests/artwork.test.mjs
       - name: Audit pinned runtime libraries
         run: |
           AUDIT_DIR="$(mktemp -d)"
