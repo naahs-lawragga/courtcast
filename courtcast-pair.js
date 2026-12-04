@@ -1,0 +1,28 @@
+/* CourtCast dedicated QR invitation sender. Protocol compatible with the normal viewer. */
+(()=>{'use strict';
+const $=id=>document.getElementById(id),status=$('pairStatus'),start=$('pairStart'),stop=$('pairStop'),hint=$('pairHint');
+const invite=CCPairLink.readPairUrl(location.href);
+let peer=null,link=null,token='',stream=null,call=null,approved=false,starting=false,ended=false,lastCall=0;
+function show(message,type='neutral'){status.textContent=message;status.dataset.state=type}
+function refresh(){start.disabled=!approved||starting||!!stream||!navigator.mediaDevices?.getDisplayMedia;stop.disabled=!stream}
+function send(message){try{if(link?.open)link.send(message)}catch{}}
+function orientation(){const settings=stream?.getVideoTracks()?.[0]?.getSettings()||{};const a=screen.orientation?.angle,old=window.orientation,angle=[0,90,180,270].includes(a)?a:[0,90,180,270].includes(old)?old:null;const dim=x=>Number.isInteger(x)&&x>0&&x<=16384?x:null;return {type:'orientation',angle,landscape:matchMedia('(orientation: landscape)').matches,mobile:/iPhone|iPad|iPod|Android/i.test(navigator.userAgent),width:dim(settings.width),height:dim(settings.height)}}
+function state(){send({type:'state',sharing:!!stream});if(stream){send(orientation());send({type:'quality',label:'Browser default'})}}
+function stopStream(){const old=stream;stream=null;try{call?.close()}catch{};call=null;for(const t of old?.getTracks()||[])try{t.stop()}catch{};refresh()}
+function callViewer(force=false){if(!approved||!stream||!link?.open||!peer?.open)return;if(!force&&Date.now()-lastCall<2000)return;lastCall=Date.now();try{call?.close()}catch{};try{call=peer.call(link.peer,stream,{metadata:{kind:'courtcast-v9-media',token}});if(!call)throw Error('No media channel');call.on('error',()=>show('Video connection interrupted. Stop and restart sharing to retry.','error'));call.on('close',()=>{call=null})}catch{show('Unable to send video. Stop and restart sharing to retry.','error')}}
+function fail(message){if(ended)return;ended=true;approved=false;stopStream();try{link?.close()}catch{};show(message,'error');hint.textContent='This QR invitation cannot be reused. Generate a fresh one on the viewer and scan it again.';refresh()}
+function onMessage(m){if(m?.type==='approved'&&CCSecurity.validMessage(m)&&!token){token=m.token;approved=true;show('Connected to viewer. Ready to share.','ok');hint.textContent='Tap Start sharing and approve the screen-sharing prompt on your phone.';refresh();state();return}
+if(token&&CCSecurity.validRequest(m,token)){state();if(stream)callViewer(!!m.force)}}
+function connect(){show('Connecting to your viewer…','working');try{peer=new Peer(undefined,{config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']}]}})}catch{fail('Unable to start the connection.');return}
+peer.on('open',()=>{if(ended)return;try{link=peer.connect(invite.receiver,{reliable:true,metadata:{kind:'courtcast-pair',key:invite.key}})}catch{fail('Unable to open this invitation.');return}link.on('open',()=>show('Viewer reached. Checking invitation…','working'));link.on('data',onMessage);link.on('close',()=>fail('The viewer disconnected or the QR invitation expired.'));link.on('error',()=>fail('Connection failed.'));setTimeout(()=>{if(!approved&&!ended)fail('Pairing timed out. Generate a new QR code.')},22000)});
+peer.on('error',()=>fail('Screen-sharing connection service unavailable.'))}
+start.onclick=async()=>{if(!approved||starting||stream||!navigator.mediaDevices?.getDisplayMedia)return;starting=true;refresh();show('Approve screen sharing in the system prompt…','working');
+try{const capture=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true,systemAudio:'include'});if(!approved||!capture.getVideoTracks().length){for(const t of capture.getTracks())t.stop();throw Error('Viewer disconnected or no video track returned')}stream=capture;for(const t of capture.getVideoTracks())t.addEventListener('ended',()=>{if(stream===capture){stopStream();state();show('Screen sharing stopped.','neutral')}},{once:true});starting=false;refresh();show('Sharing your screen with the connected viewer.','ok');hint.textContent='Keep Safari open or in the background. iOS may interrupt sharing when Safari is suspended.';state();callViewer(true)}
+catch(e){starting=false;show(e?.name==='NotAllowedError'?'Screen sharing was canceled. You can try again.':'Could not start sharing: '+String(e?.message||'Unknown error'),'error');refresh()}};
+stop.onclick=()=>{stopStream();state();show('Sharing stopped. Still connected to the viewer.');hint.textContent='Start sharing again, or close this tab to disconnect.'};
+window.addEventListener('orientationchange',()=>{if(stream)setTimeout(state,350)});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&approved)state()});window.addEventListener('pagehide',()=>{ended=true;stopStream();try{link?.close()}catch{};try{peer?.destroy()}catch{}});
+if(!invite){show('Invalid QR invitation.','error');hint.textContent='Generate a fresh QR code on the viewer device and scan it.'}
+else if(typeof Peer!=='function'){show('The connection library did not load.','error');hint.textContent='Check your connection and scan a fresh QR code.'}
+else if(!navigator.mediaDevices?.getDisplayMedia){show('This browser cannot share your screen.','error');hint.textContent='Open the QR invitation in Safari on iOS 27 or later, or a supported desktop browser.'}
+else connect();refresh();
+})();
