@@ -22,6 +22,7 @@ jobs:
           node --check courtcast-app.js
           node --check courtcast-pair-link.js
           node --check courtcast-pair.js
+          node --check courtcast-pair-redirect.js
           node tests/pairing.test.mjs
           node --check courtcast-security.js
           node --check courtcast-rotation.js
