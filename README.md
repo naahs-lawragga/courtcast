@@ -2,6 +2,10 @@
 
 CourtCast is a browser-based wireless screen-sharing project. It uses WebRTC to deliver a live screen from a supported sender browser to a viewer, without a CourtCast account or a dedicated media server.
 
+## V13.0
+
+The direct QR flow now waits for the viewer's authenticated request before capture is enabled. V13 improves playback recovery for main and additional screens, avoids single-screen grid mode (including fullscreen), remembers the main smart-rotation setting and reduces UI churn. Browser screen capture, protected content, backgrounding and cross-network connectivity still depend on platform and network support. No native sender or TURN relay is included.
+
 ## Features
 
 - Private session codes, viewer-selected nicknames and individual sender approval for manual requests, and five-minute one-use QR invitations

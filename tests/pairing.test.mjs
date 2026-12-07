@@ -10,3 +10,19 @@ assert.throws(()=>makePairUrl('../invalid',key,'https://courtchast.vercel.app/')
 assert.equal(new URL(makePairUrl(receiver,key,'https://example.com/courtcast/index.html')).pathname,'/courtcast/');
 const app=readFileSync('courtcast-app.js','utf8');assert.match(app,/CCPairLink\.makePairUrl\(viewer\.id,inviteKey,location\.href\)/);assert.match(app,/CCPairLink\.makePairUrl\(s\.peer\.id,s\.key,location\.href\)/);assert.match(app,/CCPairLink\.readPairUrl\(location\.href\)/);
 const page=readFileSync('pair.html','utf8');assert.match(page,/courtcast-pair-redirect\.js/);assert.doesNotMatch(page,/courtcast-pair\.js/);assert.match(readFileSync('courtcast-pair-redirect.js','utf8'),/location\.replace\(url\)/);console.log('Direct pairing and legacy QR compatibility tests passed');
+// V13 regression tests: shared runtime and integration guards.
+const runtimeBox={localStorage:{getItem:()=>null,setItem(){}}};vm.runInNewContext(readFileSync('courtcast-runtime.js','utf8'),{globalThis:runtimeBox,URL,URLSearchParams});const rt=runtimeBox.CCRuntime;
+assert.equal(rt.cleanPairUrl('https://courtchast.vercel.app/?r=reader_17&k='+key+'&watch=1'), '/?watch=1');
+assert.equal(rt.cleanPairUrl('https://courtchast.vercel.app/#receiver=reader_17&key='+key),'/');
+assert.equal(rt.cleanPairUrl('https://courtchast.vercel.app/#changelog'),'/#changelog');
+assert.equal(rt.live({srcObject:{getVideoTracks:()=>[{readyState:'live'}]}}),true);
+assert.equal(rt.live({srcObject:{getVideoTracks:()=>[{readyState:'ended'}]}}),false);
+assert.equal(rt.live(null),false);
+assert.equal(await rt.play({play:()=>Promise.resolve()}),true);
+assert.equal(await rt.play({play:()=>Promise.reject(Error('blocked'))}),false);
+assert.equal(rt.preference('example',true),true);
+assert.match(rt.captureError({name:'NotAllowedError'}),/canceled/);
+assert.match(app,/if\(c===pairOutbound&&!pairReady\)\{pairReady=true/);
+assert.match(app,/if\(selected==='grid'&&live<2\)/);
+assert.match(app,/Recovering stalled video/);
+console.log('V13 runtime and integration regression checks passed');
