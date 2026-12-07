@@ -23,6 +23,6 @@ assert.equal(await rt.play({play:()=>Promise.reject(Error('blocked'))}),false);
 assert.equal(rt.preference('example',true),true);
 assert.match(rt.captureError({name:'NotAllowedError'}),/canceled/);
 assert.match(app,/if\(c===pairOutbound&&!pairReady\)\{pairReady=true/);
-assert.match(app,/if\(selected==='grid'&&live<2\)/);
+assert.match(app,/if\(selected==='grid'&&total<2\)/);
 assert.match(app,/Recovering stalled video/);
 console.log('V13 runtime and integration regression checks passed');

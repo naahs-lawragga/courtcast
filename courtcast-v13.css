@@ -10,3 +10,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 body.stream-active .hero-shimmer,body.cc-multi-live .hero-shimmer,body.stream-active .cc-release-star,body.cc-multi-live .cc-release-star{animation-play-state:paused!important}
 @media(max-width:760px){#sharePanel,#watchPanel,#playerPanel{min-width:0}#pairQR,.multi-pair .qr-image{max-width:100%;overflow:hidden}#pairQR canvas,#pairQR img,.multi-pair .qr-image canvas,.multi-pair .qr-image img{max-width:100%;height:auto}#streamTabs{scrollbar-width:none}#streamTabs::-webkit-scrollbar{display:none}#playerPanel:not(.cc-unified-full) .toolbar button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+
+/* V13.1: single-screen inline viewer fills the card, independently of grid. */
+#playerPanel:not(.cc-unified-full):not(.multi-grid){grid-template-columns:minmax(0,1fr)!important;align-items:stretch!important}
+#playerPanel:not(.cc-unified-full):not(.multi-grid)>.cc-main-tile,#playerPanel:not(.cc-unified-full):not(.multi-grid)>#extraScreens,#playerPanel:not(.cc-unified-full):not(.multi-grid) .multi-extra{grid-column:1/-1!important;width:100%!important;max-width:none!important;min-width:0;box-sizing:border-box}
+#playerPanel:not(.cc-unified-full):not(.multi-grid) .cc-main-tile .screen,#playerPanel:not(.cc-unified-full):not(.multi-grid) .multi-picture{width:100%!important;max-width:none!important;aspect-ratio:16/9!important;height:auto!important;max-height:none!important;min-height:0!important;box-sizing:border-box;margin-inline:0!important}
